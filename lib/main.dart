@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'face_screen.dart';
 import 'files_screen.dart';
 import 'visual_duplicate_screen.dart';
+import 'smart_cleanup_screen.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -252,6 +253,34 @@ class _GalleryDashboardState extends State<GalleryDashboard> {
           hasScanned: hasScanned,
           scanStatus: scanStatus,
           onScan: scanGallery,
+          onPhotoManager: () => setState(() => selectedIndex = 1),
+          onVideoManager: () => setState(() => selectedIndex = 2),
+          onDocumentManager: () => setState(() => selectedIndex = 3),
+          onAudioManager: () => setState(() => selectedIndex = 4),
+          onStorageManager: () => setState(() => selectedIndex = 8),
+          onSmartCleanup: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SmartCleanupScreen(
+                  onOpenDuplicates: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DuplicateGalleryScreen(
+                          photos: allMedia
+                              .where((asset) => asset.type == AssetType.image)
+                              .toList(),
+                          onMediaChanged: (updated) {
+                            updateMedia(AssetType.image, updated);
+                          },
+                          onRefresh: scanGallery,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          },
         );
 
       case 1:
@@ -336,7 +365,10 @@ class _GalleryDashboardState extends State<GalleryDashboard> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (int i = 0; i < menuItems.length; i++)
+            // Photo, Video, Audio, and Document managers remain available
+            // from Dashboard Quick Access (and Photos/Videos bottom tabs).
+            // Keep only the other destinations in the More menu.
+            for (final i in const [0, 5, 6, 7, 8, 9])
               ListTile(
                 leading: Icon(menuItems[i].$1, color: jarvisBrightBlue),
                 title: Text(menuItems[i].$2),
@@ -438,6 +470,12 @@ class DashboardContent extends StatelessWidget {
   final bool hasScanned;
   final String scanStatus;
   final Future<List<AssetEntity>> Function() onScan;
+  final VoidCallback onPhotoManager;
+  final VoidCallback onVideoManager;
+  final VoidCallback onDocumentManager;
+  final VoidCallback onAudioManager;
+  final VoidCallback onStorageManager;
+  final VoidCallback onSmartCleanup;
 
   const DashboardContent({
     super.key,
@@ -447,6 +485,12 @@ class DashboardContent extends StatelessWidget {
     required this.hasScanned,
     required this.scanStatus,
     required this.onScan,
+    required this.onPhotoManager,
+    required this.onVideoManager,
+    required this.onDocumentManager,
+    required this.onAudioManager,
+    required this.onStorageManager,
+    required this.onSmartCleanup,
   });
 
   @override
@@ -502,25 +546,39 @@ class DashboardContent extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            const Wrap(
+            Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
                 QuickCard(
                   title: 'Photo Manager',
-                  icon: Icons.photo_library,
+                  icon: Icons.photo_library_rounded,
+                  onTap: onPhotoManager,
                 ),
                 QuickCard(
                   title: 'Video Manager',
-                  icon: Icons.video_collection,
+                  icon: Icons.video_library_rounded,
+                  onTap: onVideoManager,
+                ),
+                QuickCard(
+                  title: 'Audio Manager',
+                  icon: Icons.audiotrack_rounded,
+                  onTap: onAudioManager,
+                ),
+                QuickCard(
+                  title: 'Document Manager',
+                  icon: Icons.description_rounded,
+                  onTap: onDocumentManager,
                 ),
                 QuickCard(
                   title: 'Smart Cleanup',
-                  icon: Icons.cleaning_services,
+                  icon: Icons.cleaning_services_rounded,
+                  onTap: onSmartCleanup,
                 ),
                 QuickCard(
                   title: 'Storage Manager',
-                  icon: Icons.storage,
+                  icon: Icons.storage_rounded,
+                  onTap: onStorageManager,
                 ),
               ],
             ),
@@ -577,29 +635,38 @@ class StatCard extends StatelessWidget {
 class QuickCard extends StatelessWidget {
   final String title;
   final IconData icon;
+  final VoidCallback? onTap;
 
   const QuickCard({
     super.key,
     required this.title,
     required this.icon,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 145,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: jarvisSurface,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white10),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: jarvisBrightBlue, size: 28),
-          const SizedBox(height: 10),
-          Text(title, textAlign: TextAlign.center),
-        ],
+        child: Container(
+          width: 145,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: jarvisSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white10),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: jarvisBrightBlue, size: 28),
+              const SizedBox(height: 10),
+              Text(title, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
       ),
     );
   }
