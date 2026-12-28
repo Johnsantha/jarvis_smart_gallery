@@ -243,94 +243,88 @@ class _GalleryDashboardState extends State<GalleryDashboard> {
   }
 
   Widget getSelectedPage() {
-    if (selectedIndex == 0) {
-      return DashboardContent(
-        photoCount: photoCount,
-        videoCount: videoCount,
-        isLoading: isLoading,
-        hasScanned: hasScanned,
-        scanStatus: scanStatus,
-        onScan: scanGallery,
-      );
+    switch (selectedIndex) {
+      case 0:
+        return DashboardContent(
+          photoCount: photoCount,
+          videoCount: videoCount,
+          isLoading: isLoading,
+          hasScanned: hasScanned,
+          scanStatus: scanStatus,
+          onScan: scanGallery,
+        );
+
+      case 1:
+      case 2:
+        final type =
+            selectedIndex == 1 ? AssetType.image : AssetType.video;
+
+        final media =
+            allMedia.where((asset) => asset.type == type).toList();
+
+        return MediaGalleryScreen(
+          key: ValueKey(selectedIndex),
+          title: selectedIndex == 1 ? 'Photos' : 'Videos',
+          mediaType: type,
+          media: media,
+          onMediaChanged: (updated) => updateMedia(type, updated),
+          onRefresh: scanGallery,
+        );
+
+      case 3:
+        return const FilesScreen(
+          key: ValueKey('documents'),
+          types: documentTypes,
+          icon: Icons.description_rounded,
+        );
+
+      case 4:
+        return const FilesScreen(
+          key: ValueKey('audio'),
+          types: audioTypes,
+          icon: Icons.audiotrack_rounded,
+        );
+
+      case 5:
+        return FaceScreen(
+          photos: allMedia
+              .where((asset) => asset.type == AssetType.image)
+              .toList(),
+        );
+
+      case 6:
+        return DuplicateGalleryScreen(
+          key: const ValueKey('duplicates'),
+          photos: allMedia
+              .where((asset) => asset.type == AssetType.image)
+              .toList(),
+          onMediaChanged: (updated) {
+            updateMedia(AssetType.image, updated);
+          },
+          onRefresh: scanGallery,
+        );
+
+      case 8:
+        return StorageAnalyzerScreen(
+          key: const ValueKey('storage'),
+          media: allMedia,
+          onMediaChanged: (updated) {
+            setState(() {
+              allMedia = updated;
+            });
+          },
+          onRefresh: scanGallery,
+        );
+
+      default:
+        return FeaturePlaceholder(
+          title: menuItems[selectedIndex].$2,
+        );
     }
-
-    if (selectedIndex == 1 || selectedIndex == 2) {
-      final type =
-          selectedIndex == 1 ? AssetType.image : AssetType.video;
-
-      final media = allMedia
-          .where((asset) => asset.type == type)
-          .toList();
-
-      return MediaGalleryScreen(
-        key: ValueKey(selectedIndex),
-        title: selectedIndex == 1 ? 'Photos' : 'Videos',
-        mediaType: type,
-        media: media,
-        onMediaChanged: (updated) => updateMedia(type, updated),
-        onRefresh: scanGallery,
-      );
-    }
-
-    if (selectedIndex == 4) {
-      return FaceScreen(
-        photos: allMedia
-            .where((asset) => asset.type == AssetType.image)
-            .toList(),
-      );
-    }
-
-    if (selectedIndex == 3) {
-      return const FilesScreen(
-        key: ValueKey('documents'),
-        types: documentTypes,
-        icon: Icons.description_rounded,
-      );
-    }
-
-    if (selectedIndex == 9) {
-      return const FilesScreen(
-        key: ValueKey('audio'),
-        types: audioTypes,
-        icon: Icons.audiotrack_rounded,
-      );
-    }
-
-    if (selectedIndex == 5) {
-      final photos = allMedia
-          .where((asset) => asset.type == AssetType.image)
-          .toList();
-
-      return DuplicateGalleryScreen(
-        key: const ValueKey('duplicates'),
-        photos: photos,
-        onMediaChanged: (updated) {
-          updateMedia(AssetType.image, updated);
-        },
-        onRefresh: scanGallery,
-      );
-    }
-
-    if (selectedIndex == 7) {
-      return StorageAnalyzerScreen(
-        key: const ValueKey('storage'),
-        media: allMedia,
-        onMediaChanged: (updated) {
-          setState(() {
-            allMedia = updated;
-          });
-        },
-        onRefresh: scanGallery,
-      );
-    }
-
-    return FeaturePlaceholder(
-      title: menuItems[selectedIndex].$2,
-    );
   }
 
   // Bottom bar slots: menuItems indexes for Home, Photos, Videos, Storage.
-  static const List<int> barPages = [0, 1, 2, 7];
+  static const List<int> barPages = [0, 1, 2, 8];
 
   void openMenu() {
     showModalBottomSheet<void>(
